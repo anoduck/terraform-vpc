@@ -33,6 +33,80 @@ resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
 }
 
+resource "aws_s3_bucket" "terraform-vpc" {
+  bucket = var.bucket_name
+}
+
+resource "aws_s3_bucket_public_access_block" "terraform-vpc" {
+  bucket                  = aws_s3_bucket.terraform-vpc.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.public.id]
+}
+
+resource "aws_iam_role" "terraform-vpc_instance" {
+  name = "terraform-vpc-instance-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "terraform-vpc_s3" {
+  name = "app-bucket-access"
+  role = aws_iam_role.terraform-vpc_instance.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = aws_s3_bucket.terraform-vpc.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "${aws_s3_bucket.terraform-vpc.arn}/*"
+      }
+    ]
+  })
+}
+
+resource "aws_s3_bucket_versioning" "terraform_vpc" {
+  bucket = aws_s3_bucket.terraform-vpc.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_vpc" {
+  bucket = aws_s3_bucket.terraform-vpc.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_iam_instance_profile" "terraform-vpc" {
+  name = "terraform-vpc-profile"
+  role = aws_iam_role.terraform-vpc_instance.name
+}
+
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
   route {
@@ -80,12 +154,13 @@ resource "aws_key_pair" "me" {
 }
 
 resource "aws_instance" "main" {
-  ami             = data.aws_ami.debian.id
-  instance_type   = var.instance_type
-  subnet_id       = aws_subnet.public.id
-  security_groups = [aws_security_group.viking.id]
-  key_name        = aws_key_pair.me.key_name
-  tags            = { Name = "starter-debian" }
+  ami                    = data.aws_ami.debian.id
+  instance_type          = var.instance_type
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.viking.id]
+  key_name               = aws_key_pair.me.key_name
+  tags                   = { Name = "starter-debian" }
+  iam_instance_profile   = aws_iam_instance_profile.terraform-vpc.name
 }
 
 output "instance_ip" {
