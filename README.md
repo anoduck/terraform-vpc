@@ -106,13 +106,6 @@ terraform destroy
 
 Empty the bucket first, or `destroy` will fail on a non-empty bucket.
 
-## Possible next steps
-
-- Store Terraform state in S3 with a remote backend
-- Add a user-data script to bootstrap Nginx
-- Manage the instance's configuration with Ansible
-- Add Prometheus node_exporter for monitoring
-
 ## Author
 
 👤 **Anoduck**
