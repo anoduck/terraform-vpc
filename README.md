@@ -11,6 +11,8 @@ A small, security-minded AWS environment built with Terraform: a VPC with
 public and private subnets, a Debian 12 EC2 instance, and a private S3
 bucket the instance reaches through a VPC gateway endpoint.
 
+[HomeLab Website Terraform AWS VPC Page](https://anoduck.github.io/homelab/terraform_aws_vpc)
+
 ## Architecture
 
 ```mermaid
