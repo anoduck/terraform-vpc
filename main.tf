@@ -9,6 +9,8 @@ data "aws_ami" "debian" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
@@ -34,7 +36,8 @@ resource "aws_internet_gateway" "igw" {
 }
 
 resource "aws_s3_bucket" "terraform-vpc" {
-  bucket = var.bucket_name
+  bucket           = format("%s-%s-%s-an", var.bucket_name, data.aws_caller_identity.current.account_id, var.region)
+  bucket_namespace = "account-regional"
 }
 
 resource "aws_s3_bucket_public_access_block" "terraform-vpc" {
