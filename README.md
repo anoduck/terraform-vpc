@@ -112,7 +112,7 @@ Empty the bucket first, or `destroy` will fail on a non-empty bucket.
 
 👤 **Anoduck**
 
-* Website: http://anoduck.github.io
+* Website: https://anoduck.github.io
 * Github: [@anoduck](https://github.com/anoduck)
 
 ## Show your support
