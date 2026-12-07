@@ -146,7 +146,7 @@ resource "aws_security_group" "viking" {
   egress {
     description = "NTP out to Net"
     from_port   = 123
-    in_port     = 123
+    to_port     = 123
     protocol    = "udp"
     cidr_blocks = ["0.0.0.0/0"]
   }
