@@ -133,14 +133,6 @@ resource "aws_security_group" "viking" {
     cidr_blocks = [var.my_ip]
   }
 
-  outgress {
-	description = "NTP out to Net"
-	from_port = 123
-	in_port = 123
-	protocol = "udp"
-	cidr_blocks = ["169.254.169.123"]
-  }
-
   dynamic "egress" {
     for_each = var.egress_ports
     content {
@@ -149,6 +141,14 @@ resource "aws_security_group" "viking" {
       protocol    = "tcp"
       cidr_blocks = ["0.0.0.0/0"]
     }
+  }
+
+  egress {
+    description = "NTP out to Net"
+    from_port   = 123
+    in_port     = 123
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   tags = {
@@ -169,7 +169,7 @@ resource "aws_instance" "main" {
   key_name               = aws_key_pair.me.key_name
   tags                   = { Name = "starter-debian" }
   iam_instance_profile   = aws_iam_instance_profile.terraform-vpc.name
-  user_data = <<-EOF
+  user_data              = <<-EOF
     #!/bin/sh
     apt-get update
     apt-get install -y python3 chrony
